@@ -31,6 +31,7 @@ export { default as getLicenseID } from "./responses/other/getLicenseID.json"
 export { default as listChannels } from "./responses/other/listChannels.json"
 export { default as checkProductLimitsForPlan } from "./responses/other/checkProductLimitsForPlan.json"
 export { default as getProductSource } from "./responses/other/getProductSource.json"
+export { default as getProductStatus } from "./responses/other/getProductStatus.json"
 
 export { default as listCustomerBans } from "./responses/bans/listCustomerBans.json"
 export { default as banCustomer } from "./responses/bans/banCustomer.json"
