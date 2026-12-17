@@ -18,3 +18,17 @@ export { default as queuedVisitors } from "./responses/chats/queuedVisitors.json
 export { default as queuedVisitorsLeft } from "./responses/chats/queuedVisitorsLeft.json";
 export { default as groups } from "./responses/chats/groups.json";
 export { default as abandonedCarts } from "./responses/sales/abandonedCarts.json";
+export { default as activity } from "./responses/agents/activity.json";
+export { default as campaignsConversion } from "./responses/campaigns/campaignsConversion.json";
+export { default as opportunities } from "./responses/campaigns/opportunities.json";
+export { default as automation } from "./responses/chats/automation.json";
+export { default as chatChannels } from "./responses/chats/chatChannels.json";
+export { default as firstMessageSource } from "./responses/chats/firstMessageSource.json";
+export { default as leadsConversion } from "./responses/customers/leadsConversion.json";
+export { default as totalCases } from "./responses/data/totalCases.json";
+export { default as aiAgentSales } from "./responses/sales/aiAgentSales.json";
+export { default as greetingsSales } from "./responses/sales/greetingsSales.json";
+export { default as salesConversion } from "./responses/sales/salesConversion.json";
+export { default as totalSales } from "./responses/sales/totalSales.json";
+export { default as visitors } from "./responses/stats/visitors.json";
+export { default as globalChatUsage } from "./responses/tags/globalChatUsage.json";

@@ -68,12 +68,14 @@ Required scopes are listed in each method description. For the full list, see [S
 
 |               |                                                                                                                                                                                                                                                                                                                                |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Chats**     | [`duration`](#duration) [`tags`](#tags) [`total_chats`](#total-chats) [`ratings`](#ratings) [`ranking`](#ranking) [`engagement`](#engagement) [`greetings_conversion`](#greetings-conversion) [`forms`](#forms) [`response_time`](#response-time) [`first_response_time`](#first-response-time) [`groups`](#group-chats-count) |
-| **Agents**    | [`availability`](#availability) [`performance`](#performance)                                                                                                                                                                                                                                                                  |
-| **Customers** | [`unique_visitors`](#unique-visitors) [`queued_visitors`](#queued-visitors) [`queued_visitors_left`](#queued-visitors-left)                                                                                                                                                                                                    |
-| **Sales**     | [`abandoned_carts`](#abandoned-carts)                                                                                                                                                                                                                                                                                          |
-| **Tags**      | [`chat_usage`](#chat-usage)                                                                                                                                                                                                                                                                                                    |
-| **Stats**     | [`visitor_domains`](#visitor-domains)                                                                                                                                                                                                                                                                                          |
+| **Chats**     | [`duration`](#duration) [`tags`](#tags) [`total_chats`](#total-chats) [`ratings`](#ratings) [`ranking`](#ranking) [`engagement`](#engagement) [`greetings_conversion`](#greetings-conversion) [`forms`](#forms) [`response_time`](#response-time) [`first_response_time`](#first-response-time) [`groups`](#group-chats-count) [`automation`](#automation) [`chat_channels`](#chat-channels) [`first_message_source`](#first-message-source) |
+| **Agents**    | [`availability`](#availability) [`performance`](#performance) [`activity`](#activity) |
+| **Customers** | [`unique_visitors`](#unique-visitors) [`queued_visitors`](#queued-visitors) [`queued_visitors_left`](#queued-visitors-left) [`leads_conversion`](#leads-conversion) |
+| **Sales**     | [`abandoned_carts`](#abandoned-carts) [`total_sales`](#total-sales) [`ai_agent_sales`](#ai-agent-sales) [`greetings_sales`](#greetings-sales) [`sales_conversion`](#sales-conversion) |
+| **Tags**      | [`chat_usage`](#chat-usage) [`global_chat_usage`](#global-chat-usage) |
+| **Stats**     | [`visitor_domains`](#visitor-domains) [`visitors`](#visitors) |
+| **Campaigns** | [`campaigns_conversion`](#campaigns-conversion) [`opportunities`](#opportunities) |
+| **Data** | [`total_cases`](#total-cases) |
 
 ## Available parameters and filters
 
@@ -103,6 +105,8 @@ Required scopes are listed in each method description. For the full list, see [S
 | `filters.agent_response.agents.<string_filter_type>`<sup>**2**</sup>  | No       | `any`     | Described below. Works only if the `agent_response.first` filter is set to `true`.                                                                                                                                                                                                                                    |
 | `filters.agent_response.groups.<integer_filter_type>`<sup>**3**</sup> | No       | `any`     | Described below. Works only if the `agent_response.first` filter is set to `true`.                                                                                                                                                                                                                                    |
 | `filters.customer_countries.<string_filter_type>`<sup>**2**</sup>     | No       | `any`     | Described below. It supports country codes with the `ISO 3166-1 Alpha-2` format.                                                                                                                                                                                                                                      |
+| `include_stats` | No | `bool` | If `true`, adds a `stats` object to the response. Supported only by some methods; the method description says which. |
+| `include_targets` | No | `bool` | If `true`, adds a `targets` object to the response. Supported only by some methods; the method description says which. |
 
 If filters are provided, they must contain exactly one pair of time-based filters (`filters.from/to`, `filters.greetings.from/to`, or `filters.surveys.from/to`).
 
@@ -207,6 +211,33 @@ The JSON payload above translates into the following query string:
 </CodeSample>
 
 💡 Notice the square brackets `[]` when using GET query string params to define `properties.<namespace>` and `properties.<namespace>.<name>`.
+
+### Stats and targets
+
+If `include_stats` or `include_targets` is `true`, the response contains the `stats` or `targets` object. Only some methods support these parameters. The method description says which.
+
+| Field                                  | Notes                                                                                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `targets.<metric>`                     | A target set for the metric. The key is the metric name, for example, `total_cases`. The key can also be an alias of the metric, for example, `sales_total_value_usd` for the metric `sales_total_value`. Returned only for the targets that are set.        |
+| `targets.<metric>.metric`              | The metric name.                                                                                                                       |
+| `targets.<metric>.target`              | The target value.                                                                                                                      |
+| `targets.<metric>.operator`            | The comparison operator, for example, `>=` or `<`.                                                                                     |
+| `targets.<metric>.expires_at`          | The time the target expires. `null` if the target does not expire.                                                                     |
+| `targets.<metric>.updated_at`          | The time the target was last updated.                                                                                                  |
+| `stats.mean`                           | The mean of the daily values in the date range, for each metric of the report.                                                         |
+| `stats.median`                         | The median of the daily values.                                                                                                        |
+| `stats.max`                            | The highest daily value.                                                                                                               |
+| `stats.min`                            | The lowest daily value.                                                                                                                |
+| `stats.std_deviation`                  | The standard deviation of the daily values.                                                                                            |
+| `stats.trend.<metric>.direction`       | The trend direction: `positive`, `negative` or `neutral`.                                                                              |
+| `stats.trend.<metric>.values`          | The trend line value for the days in the date range, except the last day. The trend does not include several zero values in a row, so it can have fewer days. Empty if there is no trend.                                  |
+| `stats.trend.<metric>.slope`           | The slope of the trend line.                                                                                                           |
+| `stats.trend.<metric>.normalized_slope`| The slope of the trend line, normalized.                                                                                               |
+| `stats.trend.<metric>.category`        | The trend category, for example, `neutral` or `negative`.                                                                                            |
+| `stats.anomalies.<metric>`             | The days with unusual values. The key is the date. Empty if there are none.                                                            |
+| `stats.anomalies.<metric>.<day>.direction` | `positive` if the value is above the mean, `negative` if it is below.                                                              |
+| `stats.anomalies.<metric>.<day>.abs_value` | The difference between the value and the mean.                                                                                     |
+| `stats.anomalies.<metric>.<day>.rel_value` | The difference between the value and the mean, as a percentage of the mean.                                                        |
 
 ## Chats
 
@@ -550,8 +581,6 @@ https://api.livechatinc.com/v3.7/reports/chats/engagement \
 
 Returns the number of greetings sent to the customers and how many of those resulted in a chat or a goal. Greetings are also known as targeted messages.
 
-The method will return only up to 100 values for each day. If there are more than 100 values, use the LiveChat App to access the full data for a given day.
-
 #### Specifics
 
 |                     |                                                                       |
@@ -833,6 +862,197 @@ https://api.livechatinc.com/v3.7/reports/chats/groups \
 </Code>
 </Section>
 
+<Section>
+<Text>
+
+### Automation
+
+Returns how many chats were handled only by human agents (`manual`), only by bots (`automatic`), or by both (`assisted`).
+
+#### Specifics
+
+|                     |                                                  |
+| ------------------- | ------------------------------------------------ |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/chats/automation` |
+| **HTTP method**     | POST, GET                                        |
+| **Required scopes** | `reports_read`                                   |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters).
+
+#### Response
+
+| Field                     | Notes                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| `total`                   | The sum of the `manual`, `automatic` and `assisted` chats in the specified date range.  |
+| `records`                 | Contains the `distribution` objects, for example, `day`.                                |
+| `records.day.manual`      | The number of chats with only human agents that `day`.                                  |
+| `records.day.automatic`   | The number of chats with only bots that `day`.                                          |
+| `records.day.assisted`    | The number of chats with both human agents and bots that `day`.                         |
+| `summary`                 | Contains the totals for the whole date range.                                           |
+| `summary.manual`          | The number of chats with only human agents in the specified date range.                 |
+| `summary.automatic`       | The number of chats with only bots in the specified date range.                         |
+| `summary.assisted`        | The number of chats with both human agents and bots in the specified date range.        |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/chats/automation \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-15T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="automation"/>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### Chat Channels
+
+Returns how many chats started in each channel.
+
+#### Specifics
+
+|                     |                                                  |
+| ------------------- | ------------------------------------------------ |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/chats/chat_channels` |
+| **HTTP method**     | POST, GET                                        |
+| **Required scopes** | `reports_read`                                   |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters).
+
+#### Response
+
+| Field                              | Notes                                                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `total`                            | The total number of chats in the specified date range.                                                                 |
+| `records`                          | Contains the `distribution` objects, for example, `day`.                                                               |
+| `records.day.<channel>.total`      | The number of chats started in `<channel>` that `day`.                                                                 |
+| `summary`                          | Contains the totals for the whole date range.                                                                          |
+| `summary.<channel>.total`          | The number of chats started in `<channel>` in the specified date range.                                                |
+
+`<channel>` can take the following values: `agent-app`, `apple-for-business`, `chat-widget`, `open-widget`, `livechat-lite`, `livechat-mobile-legacy`, `messenger`, `whatsapp`, `whatsapp-business`, `text-app`, `instagram`, `telegram`, `twilio`, `sms`, `line`, `viber`, `live-calls` or `other`. Chats from an unrecognized source are counted as `other`.
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/chats/chat_channels \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-15T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="chatChannels"/>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### First Message Source
+
+Returns where the first customer message in a chat came from.
+
+#### Specifics
+
+|                     |                                                  |
+| ------------------- | ------------------------------------------------ |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/chats/first_message_source` |
+| **HTTP method**     | POST, GET                                        |
+| **Required scopes** | `reports_read`                                   |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters).
+
+The method also accepts the following parameter:
+
+| Parameter       | Required | Data type | Notes                                                    |
+| --------------- | -------- | --------- | -------------------------------------------------------- |
+| `include_stats` | No       | `bool`    | If set to `true`, the response contains the `stats` object. |
+
+#### Response
+
+| Field                                              | Notes                                                                                                     |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `total`                                            | The total number of chats in the specified date range.                                                    |
+| `records`                                          | Contains the `distribution` objects, for example, `day`.                                                  |
+| `records.day.total`                                | The total number of chats that `day`.                                                                     |
+| `records.day.widget_start_chat`                    | The number of chats without a recorded first message source that `day`.                                   |
+| `records.day.javascript_api`                       | The number of chats where the first message came from the JavaScript API that `day`.                      |
+| `records.day.minimized_widget_input`               | The number of chats where the first message was typed in the minimized widget that `day`.                 |
+| `records.day.text_selection`                       | The number of chats where the first message came from a text selection that `day`.                        |
+| `records.day.suggested_question_maximized_widget`  | The number of chats where the first message was a suggested question in the maximized widget that `day`.  |
+| `records.day.suggested_question_minimized_widget`  | The number of chats where the first message was a suggested question in the minimized widget that `day`.  |
+| `records.day.suggested_question_widget`            | The sum of `suggested_question_maximized_widget` and `suggested_question_minimized_widget` that `day`.    |
+| `records.day.other_source`                         | The number of chats where the first message came from any other source that `day`.                        |
+| `summary`                                          | Contains the totals for the whole date range. It has the same source fields as `records.day`, without `total`. |
+| `stats`                                            | Statistics calculated for the sources. Returned only if `include_stats` is `true`. It contains `mean`, `median`, `max`, `min`, `trend`, `anomalies` and `std_deviation`. |
+
+Sources with no chats are not returned in `records`.
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/chats/first_message_source \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "include_stats": true,
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-15T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="firstMessageSource"/>
+
+</Code>
+</Section>
+
 ## Agents
 
 <Section>
@@ -951,6 +1171,73 @@ https://api.livechatinc.com/v3.7/reports/agents/performance \
 </CodeSample>
 
 <CodeResponse type="reports" version="v3.7" json="performance"/>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### Activity
+
+Returns the periods during which each agent was online, away, or automatically set as away, together with the apps the agent used.
+
+#### Specifics
+
+|                     |                                                              |
+| ------------------- | ------------------------------------------------------------ |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/agents/activity`   |
+| **HTTP method**     | POST, GET                                                    |
+| **Required scopes** | `reports_read`                                               |
+
+#### Request
+
+| Parameter               | Required | Data type | Notes                                                                                                                                                                                                                                                                                                             |
+| ----------------------- | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `timezone`              | No       | `string`  | IANA [Time Zone](http://en.wikipedia.org/wiki/List_of_tz_database_time_zones) (e.g. America/Phoenix). By default, the timezone is taken from the request. If it isn't provided, then it's taken from the agent's timezone. When it's impossible to load the agent's timezone, `filters.from` is parsed to get it. |
+| `filters`               | No       | `object`  | If none provided, your report will span the last seven days.                                                                                                                                                                                                                                                      |
+| `filters.from`          | No       | `string`  | Date & time format compatible with RFC3339 with optional resolution of microseconds, `YYYY-MM-DDTHH:MM:SS.ssssss+HH:MM`. Periods that start before this date are cut to it.                                                                                                                                       |
+| `filters.to`            | No       | `string`  | Date & time format compatible with RFC3339 with optional resolution of microseconds, `YYYY-MM-DDTHH:MM:SS.ssssss+HH:MM`. Periods that end after this date, or are not finished, are cut to this date or to the current time, whichever is earlier.                                                                |
+| `filters.groups.values` | No       | `array`   | Array of group IDs.                                                                                                                                                                                                                                                                                               |
+
+The method does not use `distribution` and the other filters.
+
+#### Response
+
+| Field                                              | Notes                                                                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `agent_activity`                                   | Contains the `<agent_id>:<records>` pairs.                                                                    |
+| `agent_activity.<agent_id>`                        | Array of activity records of the agent, sorted by `start_time`. Overlapping records of the same type are merged. |
+| `agent_activity.<agent_id>[].agent_id`             | The ID of the agent.                                                                                          |
+| `agent_activity.<agent_id>[].start_time`           | The start of the period, in RFC3339 format.                                                                   |
+| `agent_activity.<agent_id>[].end_time`             | The end of the period, in RFC3339 format.                                                                     |
+| `agent_activity.<agent_id>[].type`                 | The type of activity. Possible values: `online`, `status_away`, `auto_away`.                                  |
+| `agent_activity.<agent_id>[].instances`            | Array of apps the agent used in this period.                                                                  |
+| `agent_activity.<agent_id>[].instances[].app_info` | The name of the app.                                                                                          |
+| `agent_activity.<agent_id>[].instances[].version`  | The version of the app.                                                                                       |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/agents/activity \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-15T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="activity"/>
 
 </Code>
 </Section>
@@ -1153,6 +1440,99 @@ https://api.livechatinc.com/v3.7/reports/chats/queued_visitors_left \
 </Code>
 </Section>
 
+<Section>
+<Text>
+
+### Leads Conversion
+
+Returns how many visits became leads and qualified leads, and which campaigns added the most leads.
+
+#### Specifics
+
+|                     |                                                                      |
+| ------------------- | -------------------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/customers/leads_conversion` |
+| **HTTP method**     | POST, GET                                                            |
+| **Required scopes** | `reports_read`                                                       |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters).
+
+This method uses `filters.from`, `filters.to`, `distribution`, and `timezone`. If `filters.to` is later than the start of the current hour, it is set to the start of the current hour. `filters.greetings.values`, `filters.greetings.exclude_values`, and `filters.interactions` limit only the `top_campaigns` list. The method ignores all other filters.
+
+| Parameter         | Required | Data type | Notes                                                                                           |
+| ----------------- | -------- | --------- | ----------------------------------------------------------------------------------------------- |
+| `include_stats`   | No       | `bool`    | If `true`, the response contains the `stats` object for `leads_conversion` and `qualified_leads_conversion`. |
+| `include_targets` | No       | `bool`    | If `true`, the response contains the `targets` object with the target for `leads_conversion`.   |
+| `filters.greetings.values`                                  | No       | `array`   | Array of campaign IDs. Limits only `top_campaigns` to these campaigns. |
+| `filters.greetings.exclude_values`                          | No       | `array`   | Array of campaign IDs. Removes these campaigns from `top_campaigns`. Works only if `filters.greetings.values` is empty. |
+| `filters.interactions.<string_filter_type>`<sup>**2**</sup> | No       | `any`     | Allowed values: `message`, `url`, `copy`, `webview`, `phone`. Limits only `top_campaigns` to campaigns that have these interaction types. `exists` is not used. |
+
+**2)** refers to the [filter types](#available-parameters-and-filters) described above.
+
+#### Response
+
+| Field                                                | Notes                                                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `name`                                               | The report name.                                                                                                |
+| `total`                                              | Always `0`. Use `summary` for the totals.                                                                       |
+| `records`                                            | Contains the `distribution` objects, for example, `day`.                                                        |
+| `records.day.visits`                                 | The number of visits that `day`.                                                                                |
+| `records.day.engaged_visits`                         | The number of chats that `day`.                                                                                 |
+| `records.day.engaged_visits_ai`                      | The number of chats with an AI agent that `day`.                                                                |
+| `records.day.engaged_visits_human`                   | The number of chats with a human agent that `day`.                                                              |
+| `records.day.leads_added`                            | The number of leads added that `day`.                                                                           |
+| `records.day.leads_removed`                          | The number of leads removed that `day`.                                                                         |
+| `records.day.leads_added_by_human`                   | The number of leads added by human agents that `day`.                                                           |
+| `records.day.leads_added_by_ai_agent`                | The number of leads added by AI agents that `day`.                                                              |
+| `records.day.leads_conversion`                       | The percentage of leads added to `engaged_visits` that `day`.                                                   |
+| `records.day.leads_conversion_ai_agent`              | The percentage of leads added by AI agents to `engaged_visits_ai` that `day`.                                   |
+| `records.day.leads_conversion_human`                 | The percentage of leads added by human agents to `engaged_visits_human` that `day`.                             |
+| `records.day.qualified_leads_added`                  | The number of qualified leads added that `day`.                                                                 |
+| `records.day.qualified_leads_added_by_human`         | The number of qualified leads added by human agents that `day`.                                                 |
+| `records.day.qualified_leads_added_by_ai_agent`      | The number of qualified leads added by AI agents that `day`.                                                    |
+| `records.day.qualified_leads_conversion`             | The percentage of qualified leads added to `engaged_visits` that `day`.                                         |
+| `records.day.qualified_leads_conversion_ai_agent`    | The percentage of qualified leads added by AI agents to `engaged_visits_ai` that `day`.                         |
+| `records.day.qualified_leads_conversion_human`       | The percentage of qualified leads added by human agents to `engaged_visits_human` that `day`.                   |
+| `summary`                                            | Contains the same fields as `records.day`, calculated for the specified date range.                             |
+| `top_campaigns`                                      | Contains up to five campaigns with the most leads added, sorted by `leads_added`.                               |
+| `top_campaigns[].campaign_id`                        | The campaign ID.                                                                                                |
+| `top_campaigns[].leads_added`                        | The number of leads added by the campaign.                                                                      |
+| `top_campaigns[].chats`                              | The number of chats started from the campaign.                                                                  |
+| `top_campaigns[].conversion_rate`                    | The percentage of `leads_added` to `chats`. If `chats` is `0` and `leads_added` is more than `0`, the value is `100`. |
+| `targets`                                            | Only if `include_targets` is `true`. Contains the `leads_conversion` target: `metric`, `target`, `operator`, `expires_at`, `updated_at`. |
+| `stats`                                              | Only if `include_stats` is `true`. Contains `mean`, `median`, `max`, `min`, `trend`, `anomalies`, and `std_deviation` for `leads_conversion` and `qualified_leads_conversion`. |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/customers/leads_conversion \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "include_stats": true,
+    "include_targets": true,
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-09T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="leadsConversion"/>
+
+</Code>
+</Section>
+
 ## Sales
 
 <Section>
@@ -1211,6 +1591,372 @@ https://api.livechatinc.com/v3.7/reports/sales/abandoned_carts \
 </CodeSample>
 
 <CodeResponse type="reports" version="v3.7" json="abandonedCarts"/>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### Total Sales
+
+Returns the value and the number of orders linked to chats during the specified period.
+
+#### Specifics
+
+|                     |                                                              |
+| ------------------- | ------------------------------------------------------------ |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/sales/total_sales` |
+| **HTTP method**     | POST, GET                                                    |
+| **Required scopes** | `reports_read`                                               |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters). The `distribution`, `timezone`, `filters.from` and `filters.to` parameters work as in the Chats reports. The method does not apply the other Chats filters.
+
+| Parameter                                             | Required | Data type | Notes                                                                                                                           |
+| ----------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `currency`                                            | No       | `string`  | Currency code for the converted values. Defaults to `USD`.                                                                      |
+| `group_by`                                            | No       | `string`  | Allowed values: `agents`, `teams` or `agent_type`. If set, the response contains `grouped_records`. Other values are ignored.   |
+| `include_top_orders`                                  | No       | `bool`    | If `true`, `orders` contains up to five orders with the highest value.                                                          |
+| `include_targets`                                     | No       | `bool`    | If `true`, the response contains `targets`.                                                                                     |
+| `include_stats`                                       | No       | `bool`    | If `true`, the response contains `stats`.                                                                                       |
+| `filters.groups.values`                               | No       | `array`   | Array of group IDs.                                                                                                             |
+| `filters.agents.<string_filter_type>`<sup>**2**</sup> | No       | `any`     | Filters by the agent that gets the sale. Use `values` or `exclude_values`. A value that has no `@` is treated as an account ID. |
+| `filters.store.<string_filter_type>`<sup>**2**</sup>  | No       | `any`     | Filters by store name. Use `values` or `exclude_values`.                                                                        |
+| `filters.sale_in_chat`                                | No       | `bool`    | If `true`, returns only orders placed before the chat ended. If `false`, returns only orders placed after the chat ended.       |
+| `filters.greetings.<filter_type>`<sup>**1**</sup>     | No       | `any`     | Filters by greeting ID (`int`). Use `values`, `exclude_values` or `exists`.                                                     |
+
+**1)** and **2)** refer to the [filter types](#available-parameters-and-filters) described above.
+
+#### Response
+
+| Field                                               | Notes                                                                                                                                                                                                                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `records`                                           | Contains the `distribution` objects, for example, `day`. Empty if `group_by` is set.                                                                                                                                                                                |
+| `records.day.values`                                | The sales value in the original currencies. Contains objects with `value` and `currency`.                                                                                                                                                                           |
+| `records.day.value`                                 | The sales value converted to `currencies.primary_currency`.                                                                                                                                                                                                         |
+| `records.day.count`                                 | The number of orders that `day`.                                                                                                                                                                                                                                    |
+| `records.day.average_time_to_order`                 | The average time between the chat and the order, in seconds.                                                                                                                                                                                                                    |
+| `grouped_records`                                   | Present only if `group_by` is set. Contains the groups, for example, an agent.                                                                                                                                                                                      |
+| `grouped_records.<group>.day.values`                | The sales value in the original currencies. Contains objects with `value` and `currency`.                                                                                                                                                                           |
+| `grouped_records.<group>.day.value`                 | The sales value converted to `currencies.primary_currency`.                                                                                                                                                                                                         |
+| `grouped_records.<group>.day.count`                 | The number of orders in that group that `day`.                                                                                                                                                                                                                      |
+| `grouped_records.<group>.day.average_time_to_order` | The average time between the chat and the order, in seconds.                                                                                                                                                                                                                    |
+| `orders`                                            | Present only if `include_top_orders` is `true`. Contains up to five orders with the highest value.                                                                                                                                                                  |
+| `orders[].total`                                    | The order value converted to `currencies.primary_currency`. Contains `value` and `currency`.                                                                                                                                                                        |
+| `orders[].total_original`                           | The order value in the original currency. Contains `value` and `currency`.                                                                                                                                                                                          |
+| `orders[].id`                                       | The order ID.                                                                                                                                                                                                                                                       |
+| `orders[].number`                                   | The order number.                                                                                                                                                                                                                                                   |
+| `orders[].chat_id`                                  | The ID of the chat linked to the order.                                                                                                                                                                                                                             |
+| `orders[].thread_id`                                | The ID of the thread linked to the order.                                                                                                                                                                                                                           |
+| `orders[].occurred_at`                              | The time the order was placed.                                                                                                                                                                                                                                      |
+| `orders[].platform`                                 | The store platform.                                                                                                                                                                                                                                                 |
+| `orders[].store_name`                               | The store name.                                                                                                                                                                                                                                                     |
+| `orders[].store_url`                                | The store URL.                                                                                                                                                                                                                                                      |
+| `orders[].store_uuid`                               | The store UUID.                                                                                                                                                                                                                                                     |
+| `orders[].ticket_id`                                | The ID of the ticket linked to the order.                                                                                                                                                                                                                           |
+| `orders[].chat_date_difference`                     | The time between the chat and the order, in seconds.                                                                                                                                                                                                                            |
+| `currencies.primary_currency`                       | The currency used for the converted values.                                                                                                                                                                                                                         |
+| `currencies.available_currencies`                   | The currencies of the orders in the report.                                                                                                                                                                                                                         |
+| `currencies.exchange_rate_download_at`              | The time the exchange rates were downloaded.                                                                                                                                                                                                                        |
+| `summary.total`                                     | The total sales value converted to `currencies.primary_currency`.                                                                                                                                                                                                   |
+| `summary.count`                                     | The total number of orders.                                                                                                                                                                                                                                         |
+| `summary.average_time_to_order`                     | The average time between the chat and the order, in seconds.                                                                                                                                                                                                                    |
+| `targets`                                           | Present only if `include_targets` is `true`. Contains the targets `sales_total_value`, `sales_total_value_usd`, `sales_total_orders` and `sales_avg_time_to_order`, if they are set. Each target has `metric`, `target`, `operator`, `expires_at` and `updated_at`. See [Stats and targets](#stats-and-targets). |
+| `stats`                                             | Present only if `include_stats` is `true`. Contains `mean`, `median`, `max`, `min`, `std_deviation`, `trend` and `anomalies` for `value`, `count` and `average_time_to_order`. See [Stats and targets](#stats-and-targets).                                                                                      |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/sales/total_sales \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "include_stats": true,
+    "include_targets": true,
+    "currency": "USD",
+    "include_top_orders": true,
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-10T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="totalSales"/>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### AI Agent Sales
+
+Returns the value and the number of orders attributed to AI Agents during the specified period.
+
+#### Specifics
+
+|                     |                                                                 |
+| ------------------- | --------------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/sales/ai_agent_sales` |
+| **HTTP method**     | POST, GET                                                       |
+| **Required scopes** | `reports_read`                                                  |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters). The `distribution`, `timezone`, `filters.from` and `filters.to` parameters work as in the Chats reports. The method does not apply the other Chats filters. The `group_by` parameter is ignored.
+
+| Parameter                                                | Required | Data type | Notes                                                                                                                           |
+| -------------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `currency`                                               | No       | `string`  | Currency code for the converted values. Defaults to `USD`.                                                                      |
+| `include_top_orders`                                     | No       | `bool`    | If `true`, `orders` contains up to five orders with the highest value.                                                          |
+| `include_targets`                                        | No       | `bool`    | If `true`, the response contains `targets`.                                                                                     |
+| `include_stats`                                          | No       | `bool`    | If `true`, the response contains `stats`.                                                                                       |
+| `filters.ai_agents.<string_filter_type>`<sup>**2**</sup> | No       | `any`     | Filters by AI Agent ID. Use `values` or `exclude_values`.                                                                       |
+| `filters.groups.values`                                  | No       | `array`   | Array of group IDs.                                                                                                             |
+| `filters.agents.<string_filter_type>`<sup>**2**</sup>    | No       | `any`     | Filters by the agent that gets the sale. Use `values` or `exclude_values`. A value that has no `@` is treated as an account ID. |
+| `filters.store.<string_filter_type>`<sup>**2**</sup>     | No       | `any`     | Filters by store name. Use `values` or `exclude_values`.                                                                        |
+| `filters.sale_in_chat`                                   | No       | `bool`    | If `true`, returns only orders placed before the chat ended. If `false`, returns only orders placed after the chat ended.       |
+| `filters.greetings.<filter_type>`<sup>**1**</sup>        | No       | `any`     | Filters by greeting ID (`int`). Use `values`, `exclude_values` or `exists`.                                                     |
+
+**1)** and **2)** refer to the [filter types](#available-parameters-and-filters) described above.
+
+#### Response
+
+| Field                                  | Notes                                                                                                                                                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `records`                              | Contains the `distribution` objects, for example, `day`.                                                                                                                                                                                                                        |
+| `records.day.values`                   | The sales value in the original currencies. Contains objects with `value` and `currency`.                                                                                                                                                                                       |
+| `records.day.value`                    | The sales value converted to `currencies.primary_currency`.                                                                                                                                                                                                                     |
+| `records.day.count`                    | The number of orders placed with a sale attributed to an AI Agent that `day`.                                                                                                                                                                                                   |
+| `records.day.average_time_to_order`    | The average time between the chat and the order, in seconds.                                                                                                                                                                                                                                |
+| `orders`                               | An empty array, unless `include_top_orders` is `true`. Then it contains up to five orders with the highest value.                                                                                                                                                                              |
+| `orders[].total`                       | The order value converted to `currencies.primary_currency`. Contains `value` and `currency`.                                                                                                                                                                                    |
+| `orders[].total_original`              | The order value in the original currency. Contains `value` and `currency`.                                                                                                                                                                                                      |
+| `orders[].id`                          | The order ID.                                                                                                                                                                                                                                                                   |
+| `orders[].number`                      | The order number.                                                                                                                                                                                                                                                               |
+| `orders[].chat_id`                     | The ID of the chat linked to the order.                                                                                                                                                                                                                                         |
+| `orders[].thread_id`                   | The ID of the thread linked to the order.                                                                                                                                                                                                                                       |
+| `orders[].occurred_at`                 | The time the order was placed.                                                                                                                                                                                                                                                  |
+| `orders[].platform`                    | The store platform.                                                                                                                                                                                                                                                             |
+| `orders[].store_name`                  | The store name.                                                                                                                                                                                                                                                                 |
+| `orders[].store_url`                   | The store URL.                                                                                                                                                                                                                                                                  |
+| `orders[].store_uuid`                  | The store UUID.                                                                                                                                                                                                                                                                 |
+| `orders[].ticket_id`                   | The ID of the ticket linked to the order.                                                                                                                                                                                                                                       |
+| `orders[].chat_date_difference`        | The time between the chat and the order, in seconds.                                                                                                                                                                                                                                        |
+| `currencies.primary_currency`          | The currency used for the converted values.                                                                                                                                                                                                                                     |
+| `currencies.available_currencies`      | The currencies of the orders in the report.                                                                                                                                                                                                                                     |
+| `currencies.exchange_rate_download_at` | The time the exchange rates were downloaded.                                                                                                                                                                                                                                    |
+| `summary.total`                        | The total sales value converted to `currencies.primary_currency`.                                                                                                                                                                                                               |
+| `summary.count`                        | The total number of orders.                                                                                                                                                                                                                                                     |
+| `summary.average_time_to_order`        | The average time between the chat and the order, in seconds.                                                                                                                                                                                                                                |
+| `targets`                              | Present only if `include_targets` is `true`. Contains the targets `ai_sales_total_value`, `ai_sales_total_value_usd`, `ai_sales_total_orders` and `ai_sales_avg_time_to_order`, if they are set. Each target has `metric`, `target`, `operator`, `expires_at` and `updated_at`. See [Stats and targets](#stats-and-targets). |
+| `stats`                                | Present only if `include_stats` is `true`. Contains `mean`, `median`, `max`, `min`, `std_deviation`, `trend` and `anomalies` for `value`, `count` and `average_time_to_order`. See [Stats and targets](#stats-and-targets).                                                                                                  |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/sales/ai_agent_sales \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "include_stats": true,
+    "include_targets": true,
+    "currency": "USD",
+    "include_top_orders": true,
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-10T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="aiAgentSales"/>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### Greetings Sales
+
+Returns the value and the number of orders linked to chats started from greetings during the specified period.
+
+#### Specifics
+
+|                     |                                                                  |
+| ------------------- | ---------------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/sales/greetings_sales` |
+| **HTTP method**     | POST, GET                                                        |
+| **Required scopes** | `reports_read`                                                   |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters). The `distribution`, `timezone`, `filters.from` and `filters.to` parameters work as in the Chats reports. The method does not apply the other Chats filters. The `group_by`, `include_top_orders`, `include_targets` and `include_stats` parameters are ignored. For the agents, the response contains only the greetings available to them.
+
+| Parameter                                             | Required | Data type | Notes                                                                                                                           |
+| ----------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `currency`                                            | No       | `string`  | Currency code for the converted values. Defaults to `USD`.                                                                      |
+| `filters.groups.values`                               | No       | `array`   | Array of group IDs.                                                                                                             |
+| `filters.agents.<string_filter_type>`<sup>**2**</sup> | No       | `any`     | Filters by the agent that gets the sale. Use `values` or `exclude_values`. A value that has no `@` is treated as an account ID. |
+| `filters.store.<string_filter_type>`<sup>**2**</sup>  | No       | `any`     | Filters by store name. Use `values` or `exclude_values`.                                                                        |
+| `filters.sale_in_chat`                                | No       | `bool`    | If `true`, returns only orders placed before the chat ended. If `false`, returns only orders placed after the chat ended.       |
+| `filters.greetings.<filter_type>`<sup>**1**</sup>     | No       | `any`     | Filters by greeting ID (`int`). Use `values`, `exclude_values` or `exists`.                                                     |
+
+**1)** and **2)** refer to the [filter types](#available-parameters-and-filters) described above.
+
+#### Response
+
+| Field                                             | Notes                                                                                                           |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `records`                                         | Contains the `distribution` objects, for example, `day`.                                                        |
+| `records.day.<greeting_id>`                       | Contains the sales data for the greeting with that ID that `day`. Contains only the greetings that have orders. |
+| `records.day.<greeting_id>.values`                | The sales value in the original currencies. Contains objects with `value` and `currency`.                       |
+| `records.day.<greeting_id>.value`                 | The sales value converted to `currencies.primary_currency`.                                                     |
+| `records.day.<greeting_id>.count`                 | The number of orders linked to the greeting.                                                                    |
+| `records.day.<greeting_id>.average_time_to_order` | The average time between the chat and the order, in seconds.                                                                |
+| `currencies.primary_currency`                     | The currency used for the converted values.                                                                     |
+| `currencies.available_currencies`                 | The currencies of the orders in the report.                                                                     |
+| `currencies.exchange_rate_download_at`            | The time the exchange rates were downloaded.                                                                    |
+| `summary.total`                                   | The total sales value converted to `currencies.primary_currency`.                                               |
+| `summary.count`                                   | The total number of orders.                                                                                     |
+| `summary.average_time_to_order`                   | The average time between the chat and the order, in seconds.                                                                |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/sales/greetings_sales \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "currency": "USD",
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-10T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="greetingsSales"/>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### Sales Conversion
+
+Returns the percentage of website visits that ended with an order, split into orders after chats, orders with no chat, orders from AI Agents and orders from human agents.
+
+#### Specifics
+
+|                     |                                                                   |
+| ------------------- | ----------------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/sales/sales_conversion` |
+| **HTTP method**     | POST, GET                                                         |
+| **Required scopes** | `reports_read`                                                    |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters). The `distribution`, `timezone`, `filters.from` and `filters.to` parameters work as in the Chats reports. The method does not apply the other Chats filters. The `filters.from` and `filters.to` range cannot exceed 31 days. The `currency`, `group_by` and `include_top_orders` parameters are ignored.
+
+| Parameter                                             | Required | Data type | Notes                                                                                                                           |
+| ----------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `include_targets`                                     | No       | `bool`    | If `true`, the response contains `targets`.                                                                                     |
+| `include_stats`                                       | No       | `bool`    | If `true`, the response contains `stats`.                                                                                       |
+| `filters.groups.values`                               | No       | `array`   | Array of group IDs.                                                                                                             |
+| `filters.agents.<string_filter_type>`<sup>**2**</sup> | No       | `any`     | Filters by the agent that gets the sale. Use `values` or `exclude_values`. A value that has no `@` is treated as an account ID. |
+| `filters.store.<string_filter_type>`<sup>**2**</sup>  | No       | `any`     | Filters by store name. Use `values` or `exclude_values`.                                                                        |
+| `filters.sale_in_chat`                                | No       | `bool`    | If `true`, returns only orders placed before the chat ended. If `false`, returns only orders placed after the chat ended.       |
+| `filters.greetings.<filter_type>`<sup>**1**</sup>     | No       | `any`     | Filters by greeting ID (`int`). Use `values`, `exclude_values` or `exists`.                                                     |
+
+The filters apply as follows:
+
+- `visits` uses only `filters.from` and `filters.to`.
+- `total_sales`, `chat_sales` and `no_chat_sales` use the filters listed in the table above.
+- `ai_chats` and `human_chats` use the Chats filters. `ai_sales` and `human_sales` use only `filters.from` and `filters.to`, applied to the chat start time.
+
+**1)** and **2)** refer to the [filter types](#available-parameters-and-filters) described above.
+
+#### Response
+
+| Field                                     | Notes                                                                                                                                                                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `total`                                   | Always `0`. Use `summary`.                                                                                                                                                                                                             |
+| `records`                                 | Contains the `distribution` objects, for example, `day`.                                                                                                                                                                               |
+| `records.day.visits`                      | The number of page views of the website visitors that `day`.                                                                                                                                                                           |
+| `records.day.total_sales`                 | The number of orders that `day`.                                                                                                                                                                                                       |
+| `records.day.chat_sales`                  | The number of orders placed within 30 days after a chat that `day`.                                                                                                                                                                    |
+| `records.day.no_chat_sales`               | The number of orders with no chat, or placed more than 30 days after a chat, that `day`.                                                                                                                                               |
+| `records.day.ai_chats`                    | The number of chats with an AI Agent that `day`.                                                                                                                                                                                       |
+| `records.day.ai_sales`                    | The number of orders attributed to an AI Agent from chats that started that `day`.                                                                                                                                                     |
+| `records.day.human_chats`                 | The number of chats with a human agent that `day`.                                                                                                                                                                                     |
+| `records.day.human_sales`                 | The number of orders attributed to a human agent from chats that started that `day`.                                                                                                                                                   |
+| `records.day.total_sale_conversion`       | `total_sales` divided by `visits`, in percent.                                                                                                                                                                                         |
+| `records.day.chat_sale_conversion`        | `chat_sales` divided by `visits`, in percent.                                                                                                                                                                                          |
+| `records.day.no_chat_sale_conversion`     | `no_chat_sales` divided by `visits`, in percent.                                                                                                                                                                                       |
+| `records.day.ai_sale_conversion`          | `ai_sales` divided by `ai_chats`, in percent.                                                                                                                                                                                          |
+| `records.day.human_sale_conversion`       | `human_sales` divided by `human_chats`, in percent.                                                                                                                                                                                    |
+| `records.day.chat_sales_conversion_rise`  | The change of `chat_sale_conversion` compared to `no_chat_sale_conversion`, in percent.                                                                                                                                                |
+| `records.day.ai_sales_conversion_rise`    | The change of `ai_sale_conversion` compared to `no_chat_sale_conversion`, in percent.                                                                                                                                                  |
+| `records.day.human_sales_conversion_rise` | The change of `human_sale_conversion` compared to `no_chat_sale_conversion`, in percent.                                                                                                                                               |
+| `summary`                                 | Contains the same keys as `records.day`, calculated for the whole period.                                                                                                                                                              |
+| `targets`                                 | Present only if `include_targets` is `true`. Contains the targets `ai_sales_conversion` and `human_sales_conversion`, if they are set. Each target has `metric`, `target`, `operator`, `expires_at` and `updated_at`.                  |
+| `stats`                                   | Present only if `include_stats` is `true`. Contains `mean`, `median`, `max`, `min`, `std_deviation`, `trend` and `anomalies` for `no_chat_sale_conversion`, `human_sale_conversion`, `ai_sale_conversion` and `total_sale_conversion`. |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/sales/sales_conversion \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "include_stats": true,
+    "include_targets": true,
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-10T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="salesConversion"/>
 
 </Code>
 </Section>
@@ -1279,6 +2025,70 @@ https://api.livechatinc.com/v3.7/reports/tags/chat_usage \
 </Code>
 </Section>
 
+<Section>
+<Text>
+
+### Global Chat Usage
+
+Returns the total number of chats marked with each tag of the account. Unlike [Chat Usage](#chat-usage), it does not limit the result to the groups of the agent who sends the request.
+
+#### Specifics
+
+|                     |                                                                   |
+| ------------------- | ----------------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/tags/global_chat_usage` |
+| **HTTP method**     | POST, GET                                                         |
+| **Required scopes** | `reports_read`                                                    |
+
+#### Request
+
+| Parameter               | Required | Data type | Notes                                                                                                                                                                                                                                                                                                             |
+| ----------------------- | -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `timezone`              | No       | `string`  | IANA [Time Zone](http://en.wikipedia.org/wiki/List_of_tz_database_time_zones) (e.g. America/Phoenix). By default, the timezone is taken from the request. If it isn't provided, then it's taken from the agent's timezone. When it's impossible to load the agent's timezone, `filters.from` is parsed to get it. |
+| `filters`               | No       | `object`  | If none provided, your report will span the last seven days.                                                                                                                                                                                                                                                      |
+| `filters.from`          | No       | `string`  | Filters out chats that took place within the time range defined as <`from`,`to`>. Date & time format compatible with RFC3339 with optional resolution of microseconds, `YYYY-MM-DDTHH:MM:SS.ssssss+HH:MM`.                                                                                                        |
+| `filters.to`            | No       | `string`  | Filters out chats that took place within the time range defined as <`from`,`to`>. Date & time format compatible with RFC3339 with optional resolution of microseconds, `YYYY-MM-DDTHH:MM:SS.ssssss+HH:MM`.                                                                                                        |
+| `filters.groups.values` | No       | `[]int`   | Array of group IDs. If not provided, the report includes the chats from all groups.                                                                                                                                                                                                                               |
+
+The method ignores `filters.agents`, `filters.tags`, `filters.sales`, `filters.goals`, `filters.forms`, `filters.event_types`, `filters.properties`, `filters.greetings`, `filters.agent_response` and `filters.customer_countries`.
+
+#### Response
+
+| Field     | Notes                                    |
+| --------- | ---------------------------------------- |
+| `records` | Contains the `<tag>:<chat_count>` pairs. |
+
+</Text>
+<Code>
+
+<CodeSample path={'REQUEST'}>
+
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/tags/global_chat_usage \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-15T23:59:59-00:00",
+      "groups": {
+        "values": [ 0, 42 ]
+      }
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="globalChatUsage"/>
+
+</Code>
+</Section>
+
 ## Stats
 
 <Section>
@@ -1286,7 +2096,7 @@ https://api.livechatinc.com/v3.7/reports/tags/chat_usage \
 
 ### Visitor Domains
 
-Returns up to 100 domains from which visitors access your website, ranked by page view count.
+Returns the domains from which visitors access your website, ranked by page view count.
 
 #### Specifics
 
@@ -1356,6 +2166,284 @@ https://api.livechatinc.com/v3.7/reports/stats/visitor_domains \
 
 </Sample>
 </CodeSample>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### Visitors
+
+Returns the number of unique visitors and page views in the specified period.
+
+#### Specifics
+
+|                     |                                                         |
+| ------------------- | ------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/stats/visitors` |
+| **HTTP method**     | POST, GET                                               |
+| **Required scopes** | `reports_read`                                          |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters).
+
+This method uses only `filters.from` and `filters.to`. It ignores `distribution` and all other filters.
+
+#### Response
+
+| Field                   | Notes                                                |
+| ----------------------- | ---------------------------------------------------- |
+| `name`                  | The report name.                                     |
+| `summary`               | Contains the totals for the specified date range.    |
+| `summary.unique_visitors` | The sum of unique visitors in the specified date range. |
+| `summary.page_views`    | The sum of page views in the specified date range.   |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/stats/visitors \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-15T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="visitors"/>
+
+</Code>
+</Section>
+
+## Campaigns
+
+<Section>
+<Text>
+
+### Campaigns Conversion
+
+Returns how many times campaigns (greetings) were displayed, how many customers interacted with them, and how many orders resulted from them.
+
+#### Specifics
+
+|                     |                                                                           |
+| ------------------- | ------------------------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/campaigns/campaigns_conversion` |
+| **HTTP method**     | POST, GET                                                                 |
+| **Required scopes** | `reports_read`                                                            |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters).
+
+The method uses only `distribution`, `timezone`, `filters.from`, `filters.to` and the filters in the table below. It ignores other filters.
+
+| Parameter                                                 | Required | Data type | Notes                                                                                                                                      |
+| --------------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `filters.groups.<integer_filter_type>`<sup>**3**</sup>    | No       | `any`     | Described above.                                                                                                                           |
+| `filters.greetings.values`                                | No       | `array`   | Array of campaign IDs. Returns only these campaigns.                                                                                       |
+| `filters.greetings.exclude_values`                        | No       | `array`   | Array of campaign IDs. Excludes these campaigns. Works only if `filters.greetings.values` is empty.                                        |
+| `filters.interactions.<string_filter_type>`<sup>**2**</sup> | No     | `any`     | Allowed values: `message`, `url`, `copy`, `webview`, `phone`. Filters campaigns by the interaction types they have. `exists` is not used.  |
+| `currency`                                                | No       | `string`  | Currency of `total_sales`.                                                                                                                 |
+| `include_targets`                                         | No       | `bool`    | If `true`, the response contains `targets`.                                                                                                |
+| `include_stats`                                           | No       | `bool`    | If `true`, the response contains `stats`.                                                                                                  |
+
+#### Response
+
+| Field                                    | Notes                                                                                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `total`                                  | Contains the sums of all campaigns in the specified date range.                           |
+| `total.displayed`                        | The number of times the campaigns were displayed.                                         |
+| `total.message`                          | The number of interactions with a `message` button.                                       |
+| `total.copy`                             | The number of interactions with a `copy` button.                                          |
+| `total.webview`                          | The number of interactions with a `webview` button.                                       |
+| `total.url`                              | The number of interactions with a `url` button.                                           |
+| `total.phone`                            | The number of interactions with a `phone` button.                                         |
+| `total.other_chats`                      | The number of chats started from the campaigns without a `message` interaction. Not returned with `filters.interactions` set. |
+| `total.order_count`                      | The number of orders that resulted from the campaigns.                                    |
+| `total.total_sales`                      | The value of the orders that resulted from the campaigns.                                 |
+| `total_by_campaign_id`                   | Contains the metrics for each campaign, as `<campaign_id>`. Has the same fields as `total`. |
+| `records`                                | Contains the `distribution` objects, for example, `day`.                                  |
+| `records.day.<campaign_id>`              | Contains the metrics of the campaign that `day`. Has the same fields as `total`.          |
+| `currencies`                             | Returned only if the report contains sales data.                                          |
+| `currencies.primary_currency`            | The currency of `total_sales`.                                                            |
+| `currencies.available_currencies`        | The currencies available for the `currency` parameter.                                    |
+| `currencies.exchange_rate_download_at`   | The date of the exchange rates.                                                           |
+| `targets`                                | Present only if `include_targets` is `true`. Contains the targets `campaigns_conversion` and `campaigns_impressions`, if they are set. Each target has `metric`, `target`, `operator`, `expires_at` and `updated_at`. See [Stats and targets](#stats-and-targets). |
+| `stats`                                  | Present only if `include_stats` is `true`. Contains `mean`, `median`, `max`, `min`, `std_deviation`, `trend` and `anomalies` for the report metrics, for example, `campaigns_conversion` and `impressions`. See [Stats and targets](#stats-and-targets). |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/campaigns/campaigns_conversion \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "include_stats": true,
+    "include_targets": true,
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-09T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="campaignsConversion"/>
+
+</Code>
+</Section>
+
+<Section>
+<Text>
+
+### Opportunities
+
+Returns how many times campaigns (greetings) were triggered, grouped by campaign and group.
+
+#### Specifics
+
+|                     |                                                                |
+| ------------------- | -------------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/campaigns/opportunities` |
+| **HTTP method**     | POST, GET                                                      |
+| **Required scopes** | `reports_read`                                                 |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters).
+
+The method uses only `distribution`, `timezone`, `filters.from` and `filters.to`. It ignores other filters.
+
+#### Response
+
+| Field                                       | Notes                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `records`                                   | Contains the `distribution` objects, for example, `day`.                                   |
+| `records.day.<campaign_id>`                 | Contains the data of the campaign with the `<campaign_id>` ID. Returned only if the campaign was triggered that `day`. |
+| `records.day.<campaign_id>.triggers_count`  | The number of times the campaign was triggered that `day`.                                 |
+| `records.day.<campaign_id>.greeting_name`   | The name of the campaign.                                                                  |
+| `records.day.<campaign_id>.use_case`        | The use case of the campaign.                                                              |
+| `records.day.<campaign_id>.enabled`         | Informs if the use case of the campaign is enabled.                                        |
+| `records.day.<campaign_id>.groups`          | Contains the number of triggers for each group, as `<group_id>`: `<number of triggers>`.   |
+| `summary.triggers_count`                    | The total number of triggers in the specified date range.                                  |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/campaigns/opportunities \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "filters": {
+      "from": "2021-04-08T00:00:00-00:00",
+      "to": "2021-04-10T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="opportunities"/>
+
+</Code>
+</Section>
+
+## Data
+
+<Section>
+<Text>
+
+### Total Cases
+
+Returns how many cases occurred during the specified period. A case is a chat or a ticket.
+
+#### Specifics
+
+|                     |                                                           |
+| ------------------- | --------------------------------------------------------- |
+| **Method URL**      | `https://api.livechatinc.com/v3.7/reports/data/total_cases` |
+| **HTTP method**     | POST, GET                                                 |
+| **Required scopes** | `reports_read`                                            |
+
+#### Request
+
+See [available parameters and filters](#available-parameters-and-filters).
+
+The method also accepts these parameters:
+
+| Parameter         | Required | Data type | Notes                                                       |
+| ----------------- | -------- | --------- | ----------------------------------------------------------- |
+| `include_targets` | No       | `bool`    | If `true`, the response contains `targets`.                 |
+| `include_stats`   | No       | `bool`    | If `true`, the response contains `stats`.                   |
+
+The method counts chats that match all `filters`, except `filters.agents`. `filters.agents` filters chats by operators. The method counts tickets only with `filters.from`, `filters.to` and `filters.agents.values` (agent IDs in the UUID format). The method does not count chats with an offline message.
+
+#### Response
+
+| Field                    | Notes                                                                       |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `total`                  | The total number of chats and tickets in the specified date range.          |
+| `records`                | Contains the `distribution` objects, for example, `day`.                    |
+| `records.day.total`      | The total number of chats and tickets that `day`.                           |
+| `records.day.chats`      | The number of chats that `day`.                                             |
+| `records.day.tickets`    | The number of tickets that `day`.                                          |
+| `summary`                | Contains the sums for the whole date range.                                 |
+| `summary.total`          | The total number of chats and tickets.                                      |
+| `summary.chats`          | The total number of chats.                                                  |
+| `summary.tickets`        | The total number of tickets.                                                |
+| `targets`                | Targets set for the metrics `total_cases`, `total_chats` and `total_tickets`. Returned only if `include_targets` is `true`. See [Stats and targets](#stats-and-targets). |
+| `stats`                  | Statistics for `chats`, `tickets` and `total`. Returned only if `include_stats` is `true`. See [Stats and targets](#stats-and-targets). |
+
+</Text>
+<Code>
+<CodeSample path={'REQUEST'}>
+<Sample>
+
+```shell
+curl -X POST \
+https://api.livechatinc.com/v3.7/reports/data/total_cases \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Basic <your_personal_access_token>' \
+  -d '{
+    "distribution": "day",
+    "include_targets": true,
+    "include_stats": true,
+    "filters": {
+      "from": "2026-12-10T00:00:00-00:00",
+      "to": "2026-12-16T23:59:59-00:00"
+    }
+  }'
+```
+
+</Sample>
+</CodeSample>
+
+<CodeResponse type="reports" version="v3.7" json="totalCases"/>
 
 </Code>
 </Section>
